@@ -1,0 +1,53 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role      @default(STAFF)
+  pharmacy     Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  pharmacyId   String?
+  createdAt    DateTime  @default(now())
+}
+
+model Pharmacy {
+  id        String      @id @default(uuid())
+  name      String
+  address   String
+  phone     String
+  staff     User[]
+  inventory Inventory[]
+}
+
+model Medication {
+  id        String      @id @default(uuid())
+  name      String      @unique
+  inventory Inventory[]
+}
+
+model Inventory {
+  id           String     @id @default(uuid())
+  pharmacy     Pharmacy   @relation(fields: [pharmacyId], references: [id])
+  pharmacyId   String
+  medication   Medication @relation(fields: [medicationId], references: [id])
+  medicationId String
+  stockQty     Int
+  lastUpdated  DateTime   @default(now()) @updatedAt
+
+  @@unique([pharmacyId, medicationId])
+}
